@@ -1376,4 +1376,15 @@ tbody tr:last-child td {
 
     padding-right: 18px;
   }
+}/* Readable keyboard focus, long codes and narrow screens. */
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+button:disabled { cursor: wait; opacity: .65; }
+.stat-card > div, .brand > div { min-width: 0; }
+.stat-card strong, td strong { overflow-wrap: anywhere; }
+.modal { max-height: calc(100dvh - 24px); overflow-y: auto; }
+.record-count { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; }
 }
+
+.table-wrapper td:nth-child(2) { min-width: 12rem; max-width: 22rem; }

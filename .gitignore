@@ -18,3 +18,31 @@ dist/
 # Archivos del sistema
 .DS_Store
 Thumbs.db
+
+# Isolated audit tools and artifacts
+.audit-*/
+.pytest_cache/
+.ruff_cache/
+coverage/
+playwright-report/
+test-results/
+
+# Private database backups and exports (version only reviewed schema migrations)
+/backups/
+/private-backups/
+/exports/
+*.[sS][qQ][lL]
+*.[sS][qQ][lL].*
+*.dump
+*.bak
+*.backup
+!Proyecto_Completo/BACKEND/migrations/**/*.sql
+
+# Private security evidence, client credentials and private keys
+/security-private/
+.my.cnf
+.mylogin.cnf
+*.secrets.json
+*.key
+*.p12
+*.pfx

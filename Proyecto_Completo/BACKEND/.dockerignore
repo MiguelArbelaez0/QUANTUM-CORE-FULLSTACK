@@ -1,0 +1,15 @@
+*
+!requirements.lock
+!schema.prisma
+!app.py
+!db.py
+!controllers/
+!controllers/*.py
+!models/
+!models/*.py
+!routes/
+!routes/*.py
+!migrations/
+!migrations/**
+!scripts/
+!scripts/*.py

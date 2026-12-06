@@ -1,290 +1,46 @@
 # Quantum Core
 
-> **Estado:** Completado · proyecto académico  
-> **Versión:** `1.0.0 (VERSION)`  
-> **Tecnologías:** React · Vite · Flask · Prisma · MySQL · Docker
+Aplicación académica de Miguel Arbeláez Vallejo para registrar transacciones y consultar el saldo en pesos colombianos. El panel permite crear, editar y eliminar movimientos. Los créditos aumentan el saldo, los débitos lo reducen y las transferencias se cuentan sin cambiar el total.
 
-> **En resumen**  
-> **Stack:** React · Vite · Flask · Prisma · MySQL  
-> **Funcionalidad:** separación frontend/backend, API REST y operaciones CRUD; la instalación desde cero requiere completar dependencias.  
-> **Código principal:** `Proyecto_Completo/FRONTEND/src/` y `Proyecto_Completo/BACKEND/`.  
-> **Pruebas:** ejecución no verificada.
+![Panel de Quantum Core con una transacción de ejemplo y el saldo calculado](docs/images/dashboard.png)
 
-> Sistema web integral para la gestión de transacciones financieras, desarrollado con React, Flask, Prisma, MySQL y Docker.
+## Tecnologías
 
-Quantum Core es una aplicación web desarrollada como proyecto académico para gestionar y analizar transacciones financieras mediante una arquitectura cliente-servidor.
+| Componente | Implementación |
+| --- | --- |
+| Interfaz | React, Vite y Nginx. Los formularios validan los importes y muestran los errores de la API. |
+| API REST | Python, Flask y Gunicorn. Valida los movimientos y rechaza códigos duplicados. |
+| Persistencia | Prisma Client Python y MySQL 8.0. Una migración crea el esquema antes del arranque de la API. |
+| Pruebas | Pytest para el backend, Vitest para la interfaz y una prueba integral con Docker Compose. |
 
-El proyecto integra un interfaz en React, una API REST desarrollada con Python y Flask, Prisma ORM y una base de datos MySQL ejecutada mediante Docker.
+## Instalar desde cero
 
-## 📌 Descripción general
+Se necesita Docker con Compose v2 y acceso a internet para la primera compilación. Python 3 permite generar las claves locales y ejecutar la prueba integral. Los puertos locales 3318, 5018 y 5178 deben estar libres.
 
-Quantum Core permite realizar un flujo completo de gestión de transacciones:
-
-- Crear, consultar, actualizar y eliminar registros.
-- Calcular estadísticas financieras.
-- Calcular el saldo neto.
-- Validar los datos de entrada.
-- Consumir una API REST.
-- Persistir información en MySQL.
-- Utilizar una interfaz web adaptable.
-
-Flujo principal:
-
-```text
-Usuario
-  ↓
-React + Vite
-  ↓
-HTTP / JSON
-  ↓
-API REST con Flask
-  ↓
-Prisma ORM
-  ↓
-MySQL
-```
-
-## 🏗️ Arquitectura
-
-La aplicación separa la presentación, la API, la lógica de aplicación y la persistencia.
-
-```text
-Interfaz web
-React + Vite
-     │
-     │ HTTP / JSON
-     ▼
-Servidor
-Python + Flask
-     │
-     ▼
-Prisma ORM
-     │
-     ▼
-Base de datos
-MySQL 8
-     │
-     ▼
-Docker
-```
-
-Esta estructura mantiene las responsabilidades separadas y facilita el mantenimiento del proyecto.
-
-## 🚀 Funcionalidades
-
-- Crear transacciones.
-- Consultar transacciones.
-- Consultar una transacción individual.
-- Actualizar transacciones.
-- Eliminar transacciones.
-- Calcular ingresos totales.
-- Calcular egresos totales.
-- Calcular saldo neto.
-- Mostrar estadísticas financieras.
-- Validar datos de las transacciones.
-- Mostrar mensajes de éxito y error.
-- Consumir la API REST desde React.
-- Persistir información en MySQL.
-- Interfaz web adaptable.
-
-## 💰 Gestión de transacciones
-
-Las operaciones CRUD se realizan mediante la API REST.
-
-| Operación | Método HTTP | Propósito |
-|---|---|---|
-| Crear | POST | Registrar una transacción |
-| Consultar | GET | Obtener transacciones |
-| Actualizar | PUT | Modificar una transacción |
-| Eliminar | DELETE | Eliminar una transacción |
-
-La interfaz no accede directamente a la base de datos. Todas las operaciones pasan por la API desarrollada con Flask.
-
-## 📊 Estadísticas financieras
-
-La aplicación calcula información a partir de las transacciones almacenadas:
-
-- Total de transacciones.
-- Total de ingresos.
-- Total de egresos.
-- Saldo neto.
-
-El saldo neto se calcula como:
-
-```text
-SALDO NETO = INGRESOS - EGRESOS
-```
-
-## 🌐 API REST
-
-La API principal se encuentra bajo:
-
-```text
-/api/transacciones/
-```
-
-Operaciones disponibles:
-
-```text
-GET     /api/transacciones/
-GET     /api/transacciones/<id>
-POST    /api/transacciones/
-PUT     /api/transacciones/<id>
-DELETE  /api/transacciones/<id>
-```
-
-La comunicación entre React y Flask utiliza HTTP y JSON.
-
-## 🧩 Tecnologías
-
-| Tecnología | Uso |
-|---|---|
-| React | Interfaz web |
-| Vite | Herramientas y servidor de desarrollo |
-| JavaScript | Lenguaje de la interfaz |
-| Tailwind CSS | Estilos de la interfaz |
-| Fetch API | Comunicación HTTP |
-| Python | Lenguaje del servidor |
-| Flask | Desarrollo de la API REST |
-| Flask-CORS | Comunicación entre orígenes |
-| Prisma ORM | Acceso a datos |
-| MySQL 8 | Base de datos relacional |
-| Docker | Contenerización de la base de datos |
-
-## 🗄️ Persistencia
-
-Prisma ORM funciona como capa de acceso entre Flask y MySQL.
-
-MySQL se ejecuta mediante Docker, proporcionando un entorno local reproducible para el desarrollo.
-
-La configuración de la base de datos se carga mediante variables de entorno. Las credenciales sensibles deben permanecer únicamente en el entorno local.
-
-## 🖥️ Interfaz
-
-La interfaz está desarrollada con React y Vite e incluye:
-
-- Gestión de transacciones.
-- Estadísticas financieras.
-- Formularios de transacciones.
-- Edición y eliminación.
-- Validación de datos.
-- Mensajes de éxito y error.
-- Diseño adaptable.
-
-## 📂 Estructura principal
-
-```text
-QUANTUM-CORE-FULLSTACK/
-│
-├── Proyecto_Completo/
-│   ├── BACKEND/
-│   │   ├── controllers/
-│   │   ├── models/
-│   │   ├── routes/
-│   │   ├── db.py
-│   │   └── app.py
-│   │
-│   └── FRONTEND/
-│       └── Aplicación React + Vite
-│
-└── README.md
-```
-
-## ⚙️ Instalación
-
-### 1. Clonar el repositorio
-
-```bash
+~~~sh
 git clone https://github.com/MiguelArbelaez0/QUANTUM-CORE-FULLSTACK.git
 cd QUANTUM-CORE-FULLSTACK
-```
+python scripts/init_env.py
+docker compose up --build -d
+docker compose ps
+~~~
 
-### 2. Base de datos
+Abre [el panel](http://localhost:5178). Debe aparecer conectado a la API, con una lista vacía en una instalación nueva. Puedes [consultar los movimientos](http://127.0.0.1:5018/api/transacciones/) o [comprobar la salud de la API](http://127.0.0.1:5018/health).
 
-Iniciar el contenedor de MySQL utilizado por el proyecto:
+El script crea un archivo local `.env` con dos contraseñas aleatorias. Si tu sistema usa `python3`, sustituye `python` por `python3`. También puedes copiar `.env.example` a `.env` y asignar a cada variable un valor hexadecimal aleatorio distinto de al menos 32 caracteres. Conserva ese archivo mientras uses el volumen de datos.
 
-```bash
-docker start empresa
-```
+Compose crea una base propia y limita los puertos a la interfaz local. La API usa una cuenta de aplicación. Para detener el proyecto y conservar los movimientos, ejecuta `docker compose stop`. Puedes volver a iniciarlo con `docker compose up -d`.
 
-### 3. Servidor
+## Probar la instalación
 
-> **Advertencia de reproducibilidad:** el archivo `Proyecto_Completo/BACKEND/requirements.txt` actualmente solo contiene Gunicorn. El backend también importa Flask, Flask-CORS, Prisma Client Python y python-dotenv, por lo que `pip install -r requirements.txt` por sí solo **no prepara** el entorno completo. La instalación reproducible y la generación del cliente Prisma requieren completar la configuración de dependencias. Los comandos siguientes describen un entorno de desarrollo **previamente configurado**, no una instalación desde cero.
+~~~sh
+python scripts/verify_compose.py
+~~~
 
-Desde la carpeta del servidor, activar el entorno de Python e iniciar la API:
+La prueba crea otro proyecto de Compose con puertos, credenciales y un volumen temporales. Comprueba la migración sobre una base vacía, las operaciones de alta, consulta, edición y eliminación, el rechazo de duplicados y el cálculo del saldo. Reinicia MySQL, la API y la interfaz y comprueba que los datos sigan disponibles. Al terminar, retira los contenedores, la red y el volumen de prueba.
 
-```powershell
-cd Proyecto_Completo\BACKEND
-.\.venv\Scripts\Activate.ps1
-python app.py
-```
+## Alcance
 
-El servidor utiliza el puerto `5000`.
+Es una demostración local de desarrollo full stack. La API admite montos enteros en COP y no incorpora autenticación de usuarios. Úsala con datos de ejemplo.
 
-### 4. Interfaz
-
-Desde la carpeta del interfaz:
-
-```bash
-cd Proyecto_Completo/FRONTEND
-npm install
-npm run dev
-```
-
-El servidor de desarrollo de Vite utiliza el puerto `5173`.
-
-> Mantén los archivos como `.env` únicamente en local. Nunca publiques contraseñas ni credenciales sensibles.
-
-## ▶️ Acceso local
-
-**Interfaz**
-```text
-http://localhost:5173
-```
-
-**Servidor**
-```text
-http://127.0.0.1:5000
-```
-
-**API**
-```text
-http://127.0.0.1:5000/api/transacciones/
-```
-
-## 🎯 Qué demuestra este proyecto
-
-- Desarrollo web integral.
-- React y Vite.
-- Python y Flask.
-- Diseño de APIs REST.
-- Prisma ORM.
-- MySQL.
-- Docker.
-- Operaciones CRUD.
-- Arquitectura cliente-servidor.
-- Validación de datos.
-- Agregación de información financiera.
-- Integración entre interfaz y servidor.
-- Diseño de interfaces adaptables.
-- Separación de responsabilidades.
-
-## 📌 Estado del proyecto
-
-**Proyecto académico y de portafolio terminado.**
-
-## 👨‍💻 Autor
-
-**Miguel Arbeláez Vallejo**
-
-Flutter & Dart · Full-Stack · Backend · AI/Data
-
-- GitHub: https://github.com/MiguelArbelaez0
-- LinkedIn: https://www.linkedin.com/in/miguel-arbelaez-v-57719542b/
-
----
-
-## Requisitos y limitaciones
-
-El código confirma Flask, Flask-CORS, Prisma Client Python y una aplicación React/Vite con MySQL definido en `schema.prisma`. Sin embargo, `Proyecto_Completo/BACKEND/requirements.txt` solo declara Gunicorn; no instala todas las dependencias importadas. El procedimiento original presupone un contenedor Docker llamado `empresa` y un entorno `.venv` preexistente. No se ha verificado un arranque limpio ni la ejecución de la aplicación.
-
+[GitHub de Miguel Arbeláez Vallejo](https://github.com/MiguelArbelaez0) · [Portafolio](https://miguel-arbelaez-portfolio.onrender.com/)
