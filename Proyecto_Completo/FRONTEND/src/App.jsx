@@ -1,395 +1,106 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { obtenerTransacciones, crearTransaccion, actualizarTransaccion, eliminarTransaccion } from "./api/transacciones";
+import { datosDe, estadisticasDe, formatearMoneda } from "./finanzas";
+import { useModal } from "./useModal";
 
-const BASE_URL =
-  import.meta.env.VITE_API_URL ||
-  "http://localhost:5000/api/transacciones";
-
-const EMPTY_FORM = {
-  codigo: "",
-  tipo: "CREDITO",
-  monto: "",
-  impacto: "",
-};
+const EMPTY_FORM = { codigo: "", tipo: "CREDITO", monto: "", impacto: "" };
 
 function App() {
   const [transacciones, setTransacciones] = useState([]);
   const [formulario, setFormulario] = useState(EMPTY_FORM);
-
   const [editandoId, setEditandoId] = useState(null);
   const [transaccionEditando, setTransaccionEditando] = useState(null);
   const [transaccionEliminando, setTransaccionEliminando] = useState(null);
-
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [eliminando, setEliminando] = useState(false);
-
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
+  const [conectado, setConectado] = useState(false);
 
-  // =========================
-  // CARGAR TRANSACCIONES
-  // =========================
-
-  const cargarTransacciones = async () => {
+  const cargarTransacciones = useCallback(async (signal) => {
+    setCargando(true);
     try {
-      setCargando(true);
-      setError("");
-
-      const respuesta = await fetch(`${BASE_URL}/`);
-
-      if (!respuesta.ok) {
-        throw new Error(
-          "No fue posible consultar las transacciones."
-        );
-      }
-
-      const resultado = await respuesta.json();
-
-      const lista = Array.isArray(resultado)
-        ? resultado
-        : resultado.transacciones ||
-          resultado.data ||
-          resultado.result ||
-          [];
-
+      const lista = await obtenerTransacciones(signal);
+      estadisticasDe(lista); // Validate money before storing server data.
       setTransacciones(lista);
+      setConectado(true);
+      return true;
     } catch (err) {
-      setError(
-        err.message ||
-          "Error al cargar las transacciones."
-      );
+      if (signal?.aborted) return false;
+      setConectado(false);
+      setError("No se pudo actualizar el listado. " + err.message);
+      return false;
     } finally {
-      setCargando(false);
+      if (!signal?.aborted) setCargando(false);
     }
-  };
-
-  useEffect(() => {
-    cargarTransacciones();
   }, []);
 
-  // =========================
-  // ESTADISTICAS
-  // =========================
+  useEffect(() => {
+    const controller = new AbortController();
+    cargarTransacciones(controller.signal);
+    return () => controller.abort();
+  }, [cargarTransacciones]);
 
-  const estadisticas = useMemo(() => {
-    const creditos = transacciones.filter(
-      (item) =>
-        String(item.tipo).toUpperCase() === "CREDITO"
-    );
-
-    const debitos = transacciones.filter(
-      (item) =>
-        String(item.tipo).toUpperCase() === "DEBITO"
-    );
-
-    const totalCreditos = creditos.reduce(
-      (total, item) =>
-        total + Number(item.monto || 0),
-      0
-    );
-
-    const totalDebitos = debitos.reduce(
-      (total, item) =>
-        total + Number(item.monto || 0),
-      0
-    );
-
-    // Saldo neto = créditos - débitos
-    const saldoNeto =
-      totalCreditos - totalDebitos;
-
-    return {
-      total: transacciones.length,
-      creditos: totalCreditos,
-      debitos: totalDebitos,
-      saldoNeto,
-    };
-  }, [transacciones]);
-
-  // =========================
-  // FORMULARIO PRINCIPAL
-  // =========================
-
-  const cambiarCampo = (event) => {
-    const { name, value } = event.target;
-
-    setFormulario((actual) => ({
-      ...actual,
-      [name]: value,
-    }));
-
-    setError("");
-    setMensaje("");
+  const estadisticas = useMemo(() => estadisticasDe(transacciones), [transacciones]);
+  const cambiarCampo = ({ target: { name, value } }) => {
+    setFormulario((actual) => ({ ...actual, [name]: value }));
+    setError(""); setMensaje("");
   };
-
-  const limpiarFormulario = () => {
-    setFormulario(EMPTY_FORM);
+  const cambiarCampoEdicion = ({ target: { name, value } }) => {
+    setTransaccionEditando((actual) => ({ ...actual, [name]: value }));
     setError("");
   };
-
   const guardarTransaccion = async (event) => {
     event.preventDefault();
-
-    if (
-      !formulario.codigo.trim() ||
-      !formulario.monto ||
-      formulario.impacto === ""
-    ) {
-      setError(
-        "Completa código, monto e impacto."
-      );
-      return;
-    }
-
-    try {
-      setGuardando(true);
-      setError("");
-      setMensaje("");
-
-      const datos = {
-        codigo: formulario.codigo.trim(),
-        tipo: formulario.tipo,
-        monto: Number(formulario.monto),
-        impacto: Number(formulario.impacto),
-      };
-
-      const respuesta = await fetch(
-        `${BASE_URL}/`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(datos),
-        }
-      );
-
-      if (!respuesta.ok) {
-        throw new Error(
-          "No fue posible crear la transacción."
-        );
-      }
-
-      setMensaje(
-        "Transacción creada correctamente."
-      );
-
-      limpiarFormulario();
-
-      await cargarTransacciones();
-    } catch (err) {
-      setError(
-        err.message ||
-          "Ocurrió un error al crear la transacción."
-      );
-    } finally {
-      setGuardando(false);
-    }
-  };
-
-  // =========================
-  // ABRIR MODAL EDITAR
-  // =========================
-
-  const abrirModalEditar = (transaccion) => {
-    const id =
-      transaccion.id ??
-      transaccion.ID ??
-      transaccion.Id;
-
-    setTransaccionEditando(transaccion);
-    setEditandoId(id);
-
-    setError("");
-    setMensaje("");
-  };
-
-  // =========================
-  // CERRAR MODAL EDITAR
-  // =========================
-
-  const cancelarEdicion = () => {
     if (guardando) return;
-
-    setTransaccionEditando(null);
-    setEditandoId(null);
-    setError("");
+    try {
+      const datos = datosDe(formulario);
+      setGuardando(true); setError(""); setMensaje("");
+      await crearTransaccion(datos);
+      setFormulario(EMPTY_FORM);
+      setMensaje("Transacción creada correctamente.");
+      await cargarTransacciones();
+    } catch (err) { setError(err.message); }
+    finally { setGuardando(false); }
   };
-
-  // =========================
-  // CAMBIAR DATOS DEL MODAL
-  // =========================
-
-  const cambiarCampoEdicion = (event) => {
-    const { name, value } = event.target;
-
-    setTransaccionEditando((actual) => ({
-      ...actual,
-      [name]: value,
-    }));
-
-    setError("");
+  const abrirModalEditar = (transaccion) => {
+    setTransaccionEditando({ ...transaccion }); setEditandoId(transaccion.id);
+    setError(""); setMensaje("");
   };
-
-  // =========================
-  // CONFIRMAR EDICION
-  // =========================
-
+  const cancelarEdicion = useCallback(() => {
+    setTransaccionEditando(null); setEditandoId(null); setError("");
+  }, []);
   const confirmarEdicion = async (event) => {
     event.preventDefault();
-
-    if (!transaccionEditando) return;
-
-    if (
-      !String(
-        transaccionEditando.codigo || ""
-      ).trim() ||
-      transaccionEditando.monto === "" ||
-      transaccionEditando.impacto === ""
-    ) {
-      setError(
-        "Completa código, monto e impacto."
-      );
-      return;
-    }
-
+    if (guardando) return;
     try {
-      setGuardando(true);
-      setError("");
-      setMensaje("");
-
-      const datos = {
-        codigo: String(
-          transaccionEditando.codigo
-        ).trim(),
-
-        tipo: String(
-          transaccionEditando.tipo ||
-            "CREDITO"
-        ).toUpperCase(),
-
-        monto: Number(
-          transaccionEditando.monto
-        ),
-
-        impacto: Number(
-          transaccionEditando.impacto
-        ),
-      };
-
-      const respuesta = await fetch(
-        `${BASE_URL}/${editandoId}`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(datos),
-        }
-      );
-
-      if (!respuesta.ok) {
-        throw new Error(
-          "No fue posible actualizar la transacción."
-        );
-      }
-
-      setMensaje(
-        "Transacción actualizada correctamente."
-      );
-
-      setTransaccionEditando(null);
-      setEditandoId(null);
-
+      const datos = datosDe(transaccionEditando);
+      setGuardando(true); setError(""); setMensaje("");
+      await actualizarTransaccion(editandoId, datos);
+      setTransaccionEditando(null); setEditandoId(null);
+      setMensaje("Transacción actualizada correctamente.");
       await cargarTransacciones();
-    } catch (err) {
-      setError(
-        err.message ||
-          "Ocurrió un error al actualizar la transacción."
-      );
-    } finally {
-      setGuardando(false);
-    }
+    } catch (err) { setError(err.message); }
+    finally { setGuardando(false); }
   };
-
-  // =========================
-  // ABRIR MODAL ELIMINAR
-  // =========================
-
   const abrirModalEliminar = (transaccion) => {
-    setTransaccionEliminando(transaccion);
-    setError("");
+    setTransaccionEliminando(transaccion); setError(""); setMensaje("");
   };
-
-  // =========================
-  // CANCELAR ELIMINACION
-  // =========================
-
-  const cancelarEliminacion = () => {
-    if (eliminando) return;
-
-    setTransaccionEliminando(null);
-  };
-
-  // =========================
-  // CONFIRMAR ELIMINACION
-  // =========================
-
+  const cancelarEliminacion = useCallback(() => setTransaccionEliminando(null), []);
   const confirmarEliminacion = async () => {
-    if (!transaccionEliminando) return;
-
-    const id =
-      transaccionEliminando.id ??
-      transaccionEliminando.ID ??
-      transaccionEliminando.Id;
-
+    if (eliminando) return;
     try {
-      setEliminando(true);
-      setError("");
-      setMensaje("");
-
-      const respuesta = await fetch(
-        `${BASE_URL}/${id}`,
-        {
-          method: "DELETE",
-        }
-      );
-
-      if (!respuesta.ok) {
-        throw new Error(
-          "No fue posible eliminar la transacción."
-        );
-      }
-
+      setEliminando(true); setError(""); setMensaje("");
+      await eliminarTransaccion(transaccionEliminando.id);
       setTransaccionEliminando(null);
-
-      setMensaje(
-        "Transacción eliminada correctamente."
-      );
-
+      setMensaje("Transacción eliminada correctamente.");
       await cargarTransacciones();
-    } catch (err) {
-      setError(
-        err.message ||
-          "Ocurrió un error al eliminar la transacción."
-      );
-    } finally {
-      setEliminando(false);
-    }
+    } catch (err) { setError(err.message); }
+    finally { setEliminando(false); }
   };
-
-  // =========================
-  // FORMATEAR MONEDA
-  // =========================
-
-  const formatearMoneda = (valor) => {
-    return new Intl.NumberFormat("es-CO", {
-      style: "currency",
-      currency: "COP",
-      maximumFractionDigits: 0,
-    }).format(Number(valor || 0));
-  };
-
+  useModal(Boolean(transaccionEditando), cancelarEdicion, guardando);
+  useModal(Boolean(transaccionEliminando), cancelarEliminacion, eliminando);
   return (
     <div className="app-shell">
 
@@ -417,7 +128,7 @@ function App() {
 
         <div className="system-status">
           <span className="status-dot"></span>
-          <span>Sistema activo</span>
+          <span role="status">{cargando ? "Consultando API" : conectado ? "API conectada" : "Sin conexión"}</span>
         </div>
 
       </header>
@@ -581,7 +292,7 @@ function App() {
 
                 <input
                   id="codigo"
-                  name="codigo"
+                  name="codigo" required maxLength={191}
                   type="text"
                   placeholder="Ej. T009"
                   value={formulario.codigo}
@@ -607,6 +318,7 @@ function App() {
                     CRÉDITO
                   </option>
 
+                  <option value="TRANSFERENCIA">TRANSFERENCIA</option>
                   <option value="DEBITO">
                     DÉBITO
                   </option>
@@ -623,7 +335,7 @@ function App() {
 
                 <input
                   id="monto"
-                  name="monto"
+                  name="monto" required step="1" max="2147483647"
                   type="number"
                   min="0"
                   placeholder="Ej. 100000"
@@ -641,7 +353,7 @@ function App() {
 
                 <input
                   id="impacto"
-                  name="impacto"
+                  name="impacto" required step="any"
                   type="number"
                   placeholder="Ej. 10 o -5"
                   value={formulario.impacto}
@@ -653,13 +365,13 @@ function App() {
             </div>
 
             {error && (
-              <div className="error-message">
+              <div role="alert" className="error-message">
                 {error}
               </div>
             )}
 
             {mensaje && (
-              <div className="success-message">
+              <div role="status" className="success-message">
                 {mensaje}
               </div>
             )}
@@ -706,6 +418,7 @@ function App() {
 
             <span className="record-count">
               {transacciones.length} registros
+              <button type="button" className="btn-secondary" disabled={cargando || guardando || eliminando} onClick={() => { setError(""); cargarTransacciones(); }}>Actualizar</button>
             </span>
 
           </div>
@@ -722,6 +435,8 @@ function App() {
 
             </div>
 
+          ) : !conectado ? (
+            <div className="empty-state"><h4>Listado sin actualizar</h4><p>Revisa la conexión y pulsa Actualizar. Los indicadores conservan la última consulta correcta.</p></div>
           ) : transacciones.length === 0 ? (
 
             <div className="empty-state">
@@ -743,7 +458,7 @@ function App() {
 
           ) : (
 
-            <div className="table-wrapper">
+            <div className="table-wrapper" tabIndex={0} role="region" aria-label="Transacciones; desplaza horizontalmente para ver las acciones">
 
               <table>
 
@@ -837,7 +552,7 @@ function App() {
 
                               <button
                                 type="button"
-                                className="action-edit"
+                                disabled={guardando || eliminando || cargando} className="action-edit"
                                 onClick={() =>
                                   abrirModalEditar(
                                     transaccion
@@ -849,7 +564,7 @@ function App() {
 
                               <button
                                 type="button"
-                                className="action-delete"
+                                disabled={guardando || eliminando || cargando} className="action-delete"
                                 onClick={() =>
                                   abrirModalEliminar(
                                     transaccion
@@ -954,7 +669,7 @@ function App() {
 
                   <input
                     id="editar-codigo"
-                    name="codigo"
+                    name="codigo" required maxLength={191}
                     type="text"
                     value={
                       transaccionEditando.codigo ?? ""
@@ -988,7 +703,8 @@ function App() {
                       CRÉDITO
                     </option>
 
-                    <option value="DEBITO">
+                    <option value="TRANSFERENCIA">TRANSFERENCIA</option>
+                  <option value="DEBITO">
                       DÉBITO
                     </option>
 
@@ -1004,7 +720,7 @@ function App() {
 
                   <input
                     id="editar-monto"
-                    name="monto"
+                    name="monto" required step="1" max="2147483647"
                     type="number"
                     min="0"
                     value={
@@ -1024,7 +740,7 @@ function App() {
 
                   <input
                     id="editar-impacto"
-                    name="impacto"
+                    name="impacto" required step="any"
                     type="number"
                     value={
                       transaccionEditando.impacto ?? ""
@@ -1038,7 +754,7 @@ function App() {
               </div>
 
               {error && (
-                <div className="error-message modal-message">
+                <div role="alert" className="error-message modal-message">
                   {error}
                 </div>
               )}
@@ -1117,6 +833,7 @@ function App() {
                 deshacer.
               </p>
 
+              {error && <div role="alert" className="error-message">{error}</div>}
               <div className="delete-preview">
 
                 <div>

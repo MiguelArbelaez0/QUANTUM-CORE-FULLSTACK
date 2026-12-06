@@ -1,0 +1,63 @@
+name: quantum-core-audit
+services:
+  mysql:
+    image: mysql:8.0.46
+    environment:
+      MYSQL_DATABASE: quantum_core_test
+      MYSQL_USER: quantum
+      MYSQL_PASSWORD: ${QUANTUM_DB_PASSWORD:?Set QUANTUM_DB_PASSWORD in root .env}
+      MYSQL_ROOT_PASSWORD: ${QUANTUM_ROOT_PASSWORD:?Set QUANTUM_ROOT_PASSWORD in root .env}
+    ports:
+      - "127.0.0.1:3318:3306"
+    volumes:
+      - quantum_audit_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u quantum -D quantum_core_test -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    security_opt: ["no-new-privileges:true"]
+
+  migrate:
+    build: ./Proyecto_Completo/BACKEND
+    environment:
+      DATABASE_URL: mysql://quantum:${QUANTUM_DB_PASSWORD}@mysql:3306/quantum_core_test
+    command: ["python", "scripts/migrate.py"]
+    depends_on:
+      mysql: {condition: service_healthy}
+
+  api:
+    build: ./Proyecto_Completo/BACKEND
+    environment:
+      DATABASE_URL: mysql://quantum:${QUANTUM_DB_PASSWORD}@mysql:3306/quantum_core_test
+      CORS_ORIGINS: http://localhost:5178,http://127.0.0.1:5178
+    ports:
+      - "127.0.0.1:5018:5000"
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./Proyecto_Completo/FRONTEND
+      args:
+        VITE_API_URL: /api/transacciones
+    ports:
+      - "127.0.0.1:5178:8080"
+    depends_on:
+      api: {condition: service_healthy}
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+
+volumes:
+  quantum_audit_mysql:
